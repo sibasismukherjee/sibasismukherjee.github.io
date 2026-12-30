@@ -368,6 +368,14 @@
                     <p>host:port, pgBouncer, RDS Proxy, SSH tunnel, or a full postgres:// DSN. PgBouncer simple-query protocol supported.</p>
                 </div>
                 <div class="feature-card">
+                    <h4>Connection Manager</h4>
+                    <p>Save named connections, pick one at startup, and switch database mid-session. Passwords are never stored — pgview asks on each connect. <kbd>Ctrl+N</kbd></p>
+                </div>
+                <div class="feature-card">
+                    <h4>Query Timeout</h4>
+                    <p>Every query is stopped after 60 seconds by default, so an accidental full scan can&#x27;t run away. Works behind pgBouncer in transaction mode; configurable per connection.</p>
+                </div>
+                <div class="feature-card">
                     <h4>NULL vs Empty String</h4>
                     <p>SQL NULL renders as ∅ and empty string as &#x27;&#x27; in all views — visually distinct and never ambiguous.</p>
                 </div>
