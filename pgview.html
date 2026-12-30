@@ -246,6 +246,36 @@
             line-height: 1.55;
         }
 
+        /* ── Releases ── */
+        .release {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-left: 3px solid #ccc;
+            border-radius: 4px;
+            margin: 0.7em 0;
+            scroll-margin-top: 5em;
+        }
+        .release[open] { border-left-color: #4ec9b0; }
+        .release summary {
+            cursor: pointer;
+            padding: 0.8em 1.1em;
+            line-height: 1.6;
+        }
+        .release summary:hover { background: #f7f7f7; }
+        .release-version { font-weight: 700; color: #1a1a2e; margin-right: 0.4em; }
+        .release time { font-size: 0.84em; color: #666; }
+        .release-summary { display: block; font-size: 0.88em; color: #555; }
+        .release[open] .release-summary { display: none; }
+        .release-body { padding: 0 1.1em 0.4em; font-size: 0.92em; }
+        .release-body p { margin: 0.3em 0 0.8em; }
+        .release-body h4 { margin: 0.9em 0 0.2em; font-size: 1em; color: #1a1a2e; }
+        .release-body ul { margin: 0 0 0.8em 1.2em; line-height: 1.65; }
+        .release-body li { margin-bottom: 0.3em; }
+        .release-body .callout { font-size: 1em; }
+        .release-body .callout h4 { margin-top: 0; }
+        .release-body .callout ul { margin-bottom: 0; }
+        .release-facts { font-size: 0.9em; }
+
         /* ── Footer ── */
         .doc-footer {
             background: #1a1a2e;
@@ -260,6 +290,7 @@
         @media (max-width: 700px) {
             .doc-layout { flex-direction: column; }
             .doc-sidebar { width: 100%; position: static; }
+            .doc-content { width: 100%; }
             .feature-grid { grid-template-columns: 1fr; }
         }
     </style>
@@ -314,6 +345,7 @@
         <h4>Reference</h4>
         <ul>
             <li><a href="#keyboard">Full Keyboard Reference</a></li>
+            <li><a href="#releases">Releases</a></li>
             <li><a href="#makefile">Makefile Targets</a></li>
             <li><a href="#contributing">Contributing</a></li>
             <li><a href="#license">License</a></li>
@@ -967,6 +999,253 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             </table>
         </section>
 
+        <section id="releases">
+            <h2>Releases</h2>
+            <p>
+                What changed in each version, newest first. Read the upgrade notes of every version between
+                yours and the one you install. <code>pgview -version</code> shows which one you have.
+            </p>
+<!-- BEGIN RELEASES -->
+            <details class="release" id="release-v0.7.0" open>
+                <summary>
+                    <span class="release-version">v0.7.0</span>
+                    <span class="badge badge-teal">Latest</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2026-12-30">2026-12-30</time>
+                    <span class="release-summary">Connection manager, query timeout, fixes for wrong-row edits and value formats</span>
+                </summary>
+                <div class="release-body">
+                    <p>Save connections, stop runaway queries by default, and edit rows safely. Upgrading is recommended: earlier versions could change the wrong rows.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Connection manager:</strong> pick a saved connection at startup, or switch during a session with <code>Ctrl+N</code> or <code>:connect</code>. Passwords are never saved (<a href="https://github.com/sibasismukherjee/pgview/issues/9" target="_blank">#9</a>)</li>
+                        <li><strong>Query timeout:</strong> every query is stopped after 60 seconds by default, also behind pgBouncer in transaction mode (<a href="https://github.com/sibasismukherjee/pgview/issues/36" target="_blank">#36</a>)</li>
+                        <li><code>pgview add-connection</code> saves a connection from a script</li>
+                        <li><strong>Demo kit:</strong> <code>demo/start.sh</code> starts a local PostgreSQL with sample data and opens it in pgview</li>
+                    </ul>
+                    <h4>Fixes</h4>
+                    <ul>
+                        <li><code>numeric</code>, JSON, date, time, and other values are shown and exported as in <code>psql</code> (<a href="https://github.com/sibasismukherjee/pgview/issues/41" target="_blank">#41</a>)</li>
+                        <li>The row editor only changes the selected row. In v0.4.0 to v0.6.0, saving a row could also change other rows when the primary key has several columns or is missing (<a href="https://github.com/sibasismukherjee/pgview/issues/39" target="_blank">#39</a>)</li>
+                        <li>The audit restore file undoes changes on the right table and covers every inserted row. pgview warns when a change cannot be undone (<a href="https://github.com/sibasismukherjee/pgview/issues/37" target="_blank">#37</a>)</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li>Queries that take longer than 60 seconds are now stopped. Set <code>query_timeout</code> in <code>~/.pgview/config.yml</code> to allow more time</li>
+                        <li><code>pgview</code> without connection flags opens the connection picker instead of prompting</li>
+                        <li>Review restore files written by v0.5.0 to v0.6.0 before you run them: they can target the wrong table</li>
+                        <li>Rows of tables without a primary key, and SQL editor results, can no longer be edited in the row viewer. Use the SQL editor</li>
+                        <li>The SQL editor only asks for confirmation above <code>dml_confirm_threshold</code> (50 rows), and no longer before every write. Set it to <code>-1</code> to always be asked</li>
+                        <li>Exported timestamps and dates have a new format. Check scripts that read exported files</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.7.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.6.0...v0.7.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.6.0">
+                <summary>
+                    <span class="release-version">v0.6.0</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2026-03-31">2026-03-31</time>
+                    <span class="release-summary">README redesign, simpler install</span>
+                </summary>
+                <div class="release-body">
+                    <p>Documentation release. The application itself is unchanged.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li>README rewritten around real-world scenarios, with the full reference on the <a href="https://sibasismukherjee.github.io/pgview.html" target="_blank">documentation site</a></li>
+                        <li>The install command always fetches the latest release</li>
+                        <li>New demo recording, and a note on using pgview from WSL2</li>
+                    </ul>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.6.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.5.1...v0.6.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.5.1">
+                <summary>
+                    <span class="release-version">v0.5.1</span>
+                    <span class="badge badge-gray">Patch</span>
+                    <time datetime="2026-03-31">2026-03-31</time>
+                    <span class="release-summary">SQL result bar, clipboard copy, export and array fixes</span>
+                </summary>
+                <div class="release-body">
+                    <p>Small additions to the data grid, and two fixes.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>SQL result bar:</strong> the query behind the current result is shown above the grid</li>
+                        <li><strong>Clipboard copy:</strong> <code>y</code> copies the selected cell or field, also inside tmux (<a href="https://github.com/sibasismukherjee/pgview/issues/14" target="_blank">#14</a>)</li>
+                    </ul>
+                    <h4>Fixes</h4>
+                    <ul>
+                        <li>PostgreSQL arrays with a single element no longer show as blank</li>
+                        <li>Export no longer freezes the screen on large or filtered tables</li>
+                    </ul>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.5.1" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.5.0...v0.5.1" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.5.0">
+                <summary>
+                    <span class="release-version">v0.5.0</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2026-03-30">2026-03-30</time>
+                    <span class="release-summary">Audit logging with restore SQL, DML confirmation, NULL display</span>
+                </summary>
+                <div class="release-body">
+                    <p>Safer writes: log a session, undo it, and confirm large changes.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Audit logging:</strong> <code>Ctrl+A</code> or <code>-audit</code> logs every statement and writes a restore SQL file to undo the session (<a href="https://github.com/sibasismukherjee/pgview/issues/28" target="_blank">#28</a>, <a href="https://github.com/sibasismukherjee/pgview/issues/29" target="_blank">#29</a>)</li>
+                        <li><strong>DML confirmation:</strong> pgview asks before a write that affects more than 50 rows; the threshold is configurable (<a href="https://github.com/sibasismukherjee/pgview/issues/30" target="_blank">#30</a>)</li>
+                        <li><strong>NULL display:</strong> NULL shows as <code>∅</code> and an empty string as <code>&#x27;&#x27;</code> (<a href="https://github.com/sibasismukherjee/pgview/issues/18" target="_blank">#18</a>)</li>
+                        <li>Table stats appear while scrolling the table list, and the last write stays visible above the footer</li>
+                    </ul>
+                    <h4>Fixes</h4>
+                    <ul>
+                        <li>Saving in the row editor no longer builds an <code>UPDATE</code> with broken column names</li>
+                        <li>The restore file now covers statements with <code>WHERE</code> on its own line</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li>The <code>i</code> key is gone. Table stats are shown automatically</li>
+                        <li>Binaries are now named <code>pgview_&lt;version&gt;_&lt;os&gt;_&lt;arch&gt;</code>, for example <code>pgview_v0.5.0_linux_amd64</code></li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.5.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.4.1...v0.5.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.4.1">
+                <summary>
+                    <span class="release-version">v0.4.1</span>
+                    <span class="badge badge-gray">Patch</span>
+                    <time datetime="2026-03-27">2026-03-27</time>
+                    <span class="release-summary">Fuzzy table search, CSV/JSON export, schema browser</span>
+                </summary>
+                <div class="release-body">
+                    <p>Find tables faster, inspect their structure, and export data.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Fuzzy table search:</strong> <code>/</code> in the table list searches all schemas (<a href="https://github.com/sibasismukherjee/pgview/issues/10" target="_blank">#10</a>)</li>
+                        <li><strong>Export:</strong> <code>E</code> writes the full result to CSV or JSON (<a href="https://github.com/sibasismukherjee/pgview/issues/11" target="_blank">#11</a>)</li>
+                        <li><strong>Schema browser:</strong> <code>d</code> shows columns, indexes, constraints, and DDL (<a href="https://github.com/sibasismukherjee/pgview/issues/13" target="_blank">#13</a>)</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li><code>/</code> in the table list opens the fuzzy search instead of a substring filter</li>
+                        <li><code>d</code> opens the schema browser instead of the describe view</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.4.1" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.4.0...v0.4.1" target="_blank">Changes</a> · Linux amd64, macOS amd64 and arm64. There is no Linux arm64 binary for this release</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.4.0">
+                <summary>
+                    <span class="release-version">v0.4.0</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2026-03-27">2026-03-27</time>
+                    <span class="release-summary">Row viewer and editor, SQL templates, mouse scroll</span>
+                </summary>
+                <div class="release-body">
+                    <p>Edit rows in place and start queries from templates.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Row viewer and editor:</strong> <code>f</code> shows every column of a row; edit fields and save with <code>Ctrl+S</code></li>
+                        <li><strong>SQL templates:</strong> <code>Ctrl+T</code> in the SQL editor offers statements filled in with the table&#x27;s real column names</li>
+                        <li><strong>Mouse and touchpad:</strong> scroll through rows, and sideways through wide tables</li>
+                    </ul>
+                    <h4>Fixes</h4>
+                    <ul>
+                        <li>The key hints are correct again after leaving the SQL editor</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li><code>f</code> in the data view opens the row viewer instead of the single-cell popup</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.4.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.3.0...v0.4.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64, with checksums</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.3.0">
+                <summary>
+                    <span class="release-version">v0.3.0</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2026-03-27">2026-03-27</time>
+                    <span class="release-summary">Filter DSL, schema-aware completion, query history</span>
+                </summary>
+                <div class="release-body">
+                    <p>Filter rows without SQL, with better help when you do write it.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Filter DSL:</strong> <code>/</code> in the data view accepts terms such as <code>status=active</code> and <code>amount&gt;100</code>, and matches inside array and JSONB columns</li>
+                        <li><strong>Schema-aware completion:</strong> <code>Tab</code> suggests tables, columns, and operators that fit the column type</li>
+                        <li><strong>Query history:</strong> <code>Ctrl+R</code> lists the last 50 queries</li>
+                        <li>Three-column header with connection, key hints, and table stats</li>
+                    </ul>
+                    <h4>Fixes</h4>
+                    <ul>
+                        <li>A filter without results no longer locks the keyboard</li>
+                        <li>pgBouncer: the simple query protocol is always used</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li><code>=</code> and <code>!=</code> in filters match exactly. Use <code>col=%val%</code> for a substring</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.3.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.2.1...v0.3.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64, as <code>.tar.gz</code> with checksums</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.2.1">
+                <summary>
+                    <span class="release-version">v0.2.1</span>
+                    <span class="badge badge-gray">Patch</span>
+                    <time datetime="2026-03-26">2026-03-26</time>
+                    <span class="release-summary">Tab completion and startup prompt fixes</span>
+                </summary>
+                <div class="release-body">
+                    <p>Bug fixes (<a href="https://github.com/sibasismukherjee/pgview/pull/5" target="_blank">#5</a>).</p>
+                    <h4>Fixes</h4>
+                    <ul>
+                        <li><code>Tab</code> completion now works in the SQL editor</li>
+                        <li>pgview asks for the database name at startup instead of silently using <code>postgres</code></li>
+                    </ul>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.2.1" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.2.0...v0.2.1" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64, as <code>.tar.gz</code> with checksums</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.2.0">
+                <summary>
+                    <span class="release-version">v0.2.0</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2026-03-26">2026-03-26</time>
+                    <span class="release-summary">First release: full-screen TUI</span>
+                </summary>
+                <div class="release-body">
+                    <p>First published release.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li>Full-screen TUI with a table list, paginated data view, column details, and SQL editor</li>
+                        <li><code>Tab</code> completion for SQL keywords and table names</li>
+                        <li>Cells coloured by type, and UUIDs shown in their standard form</li>
+                        <li>Password prompt without echo</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li>The experimental AI integration from earlier development builds was removed</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.2.0" target="_blank">Release</a> · Linux and macOS, amd64 and arm64, as <code>.tar.gz</code> with checksums</p>
+                </div>
+            </details>
+<!-- END RELEASES -->
+            <p>
+                Every single change is in the
+                <a href="https://github.com/sibasismukherjee/pgview/blob/main/CHANGELOG.md" target="_blank">changelog</a>.
+            </p>
+        </section>
+
         <section id="makefile">
             <h2>Makefile Targets</h2>
             <table class="doc-table">
@@ -1011,6 +1290,17 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
 
 <script src="js/jquery.min.js"></script>
 <script>
+    /* Open a release card that is linked to, such as #release-v0.5.0 */
+    function openLinkedRelease() {
+        var card = document.getElementById(location.hash.slice(1));
+        if (card && card.tagName === 'DETAILS') {
+            card.open = true;
+            card.scrollIntoView();
+        }
+    }
+    window.addEventListener('hashchange', openLinkedRelease);
+    openLinkedRelease();
+
     /* Highlight active sidebar link on scroll */
     var sections = document.querySelectorAll('section[id]');
     var links    = document.querySelectorAll('.doc-sidebar a');

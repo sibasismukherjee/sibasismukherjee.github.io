@@ -11,7 +11,7 @@ on:
 
 jobs:
   update:
-    name: Regenerate feature grid, patch version, sync demo GIF
+    name: Regenerate feature grid and releases, patch version, sync demo GIF
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,6 +46,13 @@ jobs:
             pgview.html \
             "${{ steps.ver.outputs.version }}"
 
+      - name: Regenerate release list
+        run: |
+          curl -fsSL \
+            "https://raw.githubusercontent.com/sibasismukherjee/pgview/main/RELEASE.md" \
+            -o RELEASE.md
+          python3 .github/scripts/update_releases.py RELEASE.md pgview.html
+
       - name: Sync logo SVG from pgview repo
         run: |
           curl -fsSL \
@@ -76,6 +83,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes — already up to date"
           else
-            git commit -m "docs(pgview): sync v${{ steps.ver.outputs.version }} — feature grid + demo GIF"
+            git commit -m "docs(pgview): sync v${{ steps.ver.outputs.version }} — feature grid, releases, demo GIF"
             git push
           fi
