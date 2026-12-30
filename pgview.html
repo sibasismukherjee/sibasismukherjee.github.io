@@ -292,6 +292,8 @@
             <li><a href="try-pgview.html">Try it — Step-by-step guide ↗</a></li>
             <li><a href="#installation">Installation</a></li>
             <li><a href="#connecting">Connecting</a></li>
+            <li><a href="#connections">Saved Connections</a></li>
+            <li><a href="#query-timeout">Query Timeout</a></li>
             <li><a href="#flags">CLI Flags</a></li>
         </ul>
         <h4>Usage</h4>
@@ -306,6 +308,7 @@
             <li><a href="#sql-editor">SQL Editor</a></li>
             <li><a href="#templates">Templates Panel</a></li>
             <li><a href="#history">Query History</a></li>
+            <li><a href="#audit">Audit Logging</a></li>
             <li><a href="#mouse">Mouse &amp; Touchpad</a></li>
         </ul>
         <h4>Reference</h4>
@@ -460,7 +463,7 @@ make build        <span class="cm"># produces ./pgview</span></code></pre>
 
         <section id="connecting">
             <h2>Connecting</h2>
-            <pre><code><span class="cm"># Interactive prompts for all connection details</span>
+            <pre><code><span class="cm"># Pick a saved connection, or add one</span>
 pgview
 
 <span class="cm"># Host and port with explicit credentials</span>
@@ -477,27 +480,88 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             </div>
         </section>
 
+        <section id="connections">
+            <h2>Saved Connections</h2>
+            <p>
+                Run <code>pgview</code> without connection flags to open the connection picker. During a
+                session, press <kbd>Ctrl+N</kbd> or type <kbd>:connect</kbd> in the table list, data view, or
+                schema browser to switch database without restarting. The current connection stays open
+                until the new one succeeds.
+            </p>
+            <table class="doc-table">
+                <tr><th>Key</th><th>Action</th></tr>
+                <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move selection</td></tr>
+                <tr><td><kbd>Enter</kbd></td><td>Connect (asks for the password)</td></tr>
+                <tr><td><kbd>a</kbd> / <kbd>e</kbd> / <kbd>d</kbd></td><td>Add / edit / delete a connection</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Quit at startup, go back during a session, or cancel a connection attempt</td></tr>
+            </table>
+            <p>Add a connection from a script:</p>
+            <pre><code>pgview add-connection --name staging --host db.example.com --user alice --dbname orders</code></pre>
+            <p>Connections are stored in <code>~/.pgview/connections.json</code>:</p>
+            <pre><code>{
+  "connections": [
+    {
+      "name": "staging",
+      "host": "db.example.com",
+      "port": 5432,
+      "dbname": "orders",
+      "user": "alice",
+      "sslmode": "prefer",
+      "query_timeout": "30s"
+    }
+  ]
+}</code></pre>
+            <div class="callout">
+                The file never contains passwords: pgview asks each time you connect. With audit logging
+                on, every connection gets its own audit log and restore file.
+            </div>
+        </section>
+
+        <section id="query-timeout">
+            <h2>Query Timeout</h2>
+            <p>
+                Every query, read or write, is stopped after <strong>60 seconds</strong>, so an accidental
+                full scan on a big table does not keep running. A stopped write is rolled back. An export
+                that times out is retried once.
+            </p>
+            <p>Change the limit in one of these places. The first one that is set wins:</p>
+            <ol>
+                <li><code>-query-timeout 5m</code> on the command line, for all connections in that session</li>
+                <li>The connection's own limit: the <em>Query timeout</em> field in the picker, or <code>--query-timeout</code> of <code>add-connection</code></li>
+                <li><code>query_timeout: 30s</code> in <code>~/.pgview/config.yml</code></li>
+            </ol>
+            <p>Use <code>0</code> for no limit. A plain number means seconds.</p>
+            <div class="callout">
+                This also works behind pgBouncer in transaction mode, where <code>SET statement_timeout</code>
+                does not stick between statements: pgview asks the server to cancel the query. If the server
+                does not respond within 5 seconds, pgview closes the connection. Reconnect with
+                <kbd>Ctrl+N</kbd>, and check whether a write was applied.
+            </div>
+        </section>
+
         <section id="flags">
             <h2>CLI Flags</h2>
             <table class="doc-table">
                 <tr><th>Flag</th><th>Description</th><th>Default</th></tr>
-                <tr><td><code>-url</code></td><td>PostgreSQL connection URL — host, host:port, or <code>postgres://…</code></td><td><em>prompted</em></td></tr>
+                <tr><td><code>-url</code></td><td>PostgreSQL connection URL — host, host:port, or <code>postgres://…</code></td><td><em><a href="#connections">picker</a></em></td></tr>
                 <tr><td><code>-username</code></td><td>Database username</td><td><em>prompted</em></td></tr>
                 <tr><td><code>-password</code></td><td>Database password (prompted securely if omitted)</td><td><em>prompted</em></td></tr>
                 <tr><td><code>-dbname</code></td><td>Database name</td><td><code>postgres</code></td></tr>
                 <tr><td><code>-sslmode</code></td><td><code>disable</code> | <code>allow</code> | <code>prefer</code> | <code>require</code></td><td><code>prefer</code></td></tr>
-                <tr><td><code>-audit</code></td><td>Enable audit logging — writes every statement to a JSON-L session log with a companion restore SQL file</td><td>off</td></tr>
+                <tr><td><code>-audit</code></td><td>Enable audit logging — writes a session log and a companion restore SQL file</td><td>off</td></tr>
                 <tr><td><code>-audit-dir</code></td><td>Directory for audit and restore log files (overrides <code>PGVIEW_AUDIT_DIR</code> and <code>config.yml</code>)</td><td><code>~/.pgview/sessions/</code></td></tr>
                 <tr><td><code>-dml-confirm</code></td><td>Row threshold for DML confirmation prompt (0 = disabled, -1 = always confirm)</td><td>50</td></tr>
+                <tr><td><code>-query-timeout</code></td><td>Limit per query, e.g. <code>30s</code> or <code>5m</code> (0 = no limit; overrides <code>config.yml</code> and saved connections)</td><td><code>60s</code></td></tr>
                 <tr><td><code>-version</code></td><td>Print version and exit</td><td>—</td></tr>
             </table>
+            <p>If only some of the connection flags are given, pgview prompts for the missing ones.</p>
             <p>See <a href="#audit">Audit Logging</a> for the log format, restore workflow, and DML confirmation threshold.</p>
         </section>
 
         <section id="table-list">
             <h2>Table List</h2>
             <p>The default view after connecting. Lists all tables and views in the database, grouped by schema.</p>
-            <pre> pgview              │  &lt;↵&gt; view  &lt;d&gt; schema  &lt;i&gt; stats              │  Tables
+            <pre> pgview              │  &lt;↵&gt; view  &lt;d&gt; schema                         │  Tables
  admin@mydb · local  │  &lt;/&gt; search  &lt;r&gt; refresh  &lt;e&gt; SQL  &lt;q&gt; quit  │  public
 ──────────────────────────────────────────────────────────────────────────────────────
   schema    table                   type
@@ -507,13 +571,13 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
   reporting monthly_totals          VIEW</pre>
             <table class="doc-table">
                 <tr><th>Key</th><th>Action</th></tr>
-                <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move selection</td></tr>
+                <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move selection (estimated row count, PK, and index count appear in the header)</td></tr>
                 <tr><td><kbd>Enter</kbd></td><td>Open data view for the selected table</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser (Columns, Indexes, Constraints, DDL)</td></tr>
-                <tr><td><kbd>i</kbd></td><td>Show table stats (estimated row count, PK, index count)</td></tr>
                 <tr><td><kbd>/</kbd></td><td>Fuzzy search across all schemas and tables</td></tr>
                 <tr><td><kbd>r</kbd></td><td>Refresh the list</td></tr>
                 <tr><td><kbd>e</kbd></td><td>Open SQL editor</td></tr>
+                <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
                 <tr><td><kbd>q</kbd></td><td>Quit</td></tr>
             </table>
         </section>
@@ -543,7 +607,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <h2>Data View</h2>
             <p>Shows rows of the selected table, 200 per page. Type-aware cell colouring: numbers, booleans, UUIDs, timestamps, JSON, and NULL each have a distinct colour.</p>
             <pre> pgview              │  &lt;Esc&gt; back  &lt;g&gt; top  &lt;G&gt; bottom  │  &lt;n&gt;/&lt;p&gt; page  │  &lt;/&gt; filter  │  Data  public.customers
- admin@mydb · local  │  &lt;d&gt; schema  &lt;f&gt; row view/edit  &lt;E&gt; export  &lt;i&gt; stats  │  42 rows  ~1.2K est · PK: id
+ admin@mydb · local  │  &lt;d&gt; schema  &lt;f&gt; row view/edit  &lt;E&gt; export  │  42 rows  ~1.2K est · PK: id
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
   id    name              status    created_at           tags
 ▶ 1     Alice Johnson     active    2024-01-15 09:23:11  {platform,growth}
@@ -560,9 +624,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>f</kbd></td><td>Open row viewer / editor</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser for this table</td></tr>
                 <tr><td><kbd>E</kbd></td><td>Export full result set to CSV or JSON (interactive format + path prompt)</td></tr>
-                <tr><td><kbd>i</kbd></td><td>Refresh table stats</td></tr>
                 <tr><td><kbd>r</kbd></td><td>Re-run current query</td></tr>
                 <tr><td><kbd>e</kbd></td><td>Open SQL editor (pre-filled with last query)</td></tr>
+                <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Back to table list (clears filter)</td></tr>
             </table>
         </section>
@@ -607,6 +671,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <code>OFFSET</code> so <em>all rows</em> are written to the file, not just the visible
                 page. Success or error is shown in the footer bar.
             </div>
+            <p>An export that hits the <a href="#query-timeout">query timeout</a> is retried once.</p>
             <p>NULL values are written as an empty string in CSV and as <code>null</code> in JSON.</p>
         </section>
 
@@ -638,9 +703,10 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             The footer shows a count of unsaved changes.
             Type <code>NULL</code> (any case) to set a field to SQL NULL.</p>
             <div class="callout warn">
-                The <code>WHERE</code> clause always uses the <strong>original</strong> primary-key
-                value loaded from the database, so editing a PK column itself is safe — the correct
-                row is still targeted.
+                The <code>WHERE</code> clause always uses the <strong>original</strong> values of the whole
+                primary key, so editing a key column is safe. A save that would not change exactly one row
+                is rolled back. Tables without a primary key and SQL editor results are read-only here: use
+                the <a href="#sql-editor">SQL editor</a> to change them.
             </div>
         </section>
 
@@ -681,6 +747,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td><td>Cycle forward / backward through tabs</td></tr>
                 <tr><td><kbd>Enter</kbd></td><td>View data rows for this table (Columns, Indexes, Constraints tabs)</td></tr>
                 <tr><td><kbd>e</kbd></td><td>Open SQL editor</td></tr>
+                <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Back to table list</td></tr>
                 <tr><td><kbd>q</kbd></td><td>Quit</td></tr>
             </table>
@@ -753,6 +820,60 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <p><kbd>Ctrl+R</kbd> in the SQL editor opens a navigable history panel showing the last 50 queries, most-recent-first. Press <kbd>Enter</kbd> to load a query back into the editor, or <kbd>Esc</kbd> to close without loading.</p>
         </section>
 
+        <section id="audit">
+            <h2>Audit Logging</h2>
+            <p>
+                Audit mode logs the statements you run and writes a SQL file that can undo your changes.
+                Turn it on or off with <kbd>Ctrl+A</kbd>, or start with <code>-audit</code> or
+                <code>PGVIEW_AUDIT=1</code>. The header shows <code>● AUDIT</code>: amber at first, red once
+                you have changed data.
+            </p>
+
+            <h3>Log files</h3>
+            <p>Each session writes two files to <code>~/.pgview/sessions/</code>. When you quit, pgview prints their paths.</p>
+            <table class="doc-table">
+                <tr><th>File</th><th>Contents</th></tr>
+                <tr><td><code>audit_&lt;db&gt;_&lt;time&gt;_&lt;id&gt;.log</code></td><td>One line per statement: time (UTC), type, table, duration, rows, and SQL (shortened to 200 characters)</td></tr>
+                <tr><td><code>restore_&lt;db&gt;_&lt;time&gt;_&lt;id&gt;.sql</code></td><td>The statements that undo each change</td></tr>
+            </table>
+            <pre><code>[09:14:02.118] SELECT   public.orders                  12ms    200   "SELECT * FROM orders LIMIT 200"
+[09:15:40.532] UPDATE   public.orders                  8ms     1     "UPDATE orders SET status = 'paid' WHERE id = 42"</code></pre>
+            <p>
+                To use another directory, set <code>audit_dir</code> in <code>~/.pgview/config.yml</code>,
+                <code>PGVIEW_AUDIT_DIR</code>, or <code>-audit-dir</code>. The last one in this list that is set wins.
+            </p>
+
+            <h3>Undo a session</h3>
+            <p>Review the restore file, then run it from the last statement to the first:</p>
+            <pre><code>tac ~/.pgview/sessions/restore_mydb_20260331_091355_a1b2c3d4.sql | grep -v '^--' | psql <span class="st">"postgres://myuser@localhost:5432/mydb"</span></code></pre>
+            <div class="callout warn">
+                Name one file. A pattern such as <code>restore_*.sql</code> undoes every session in the directory.
+                On macOS, use <code>tail -r</code> instead of <code>tac</code>. pgview prints the full command when you quit.
+            </div>
+            <p>What can be undone:</p>
+            <table class="doc-table">
+                <tr><th>Change</th><th>Restore file</th></tr>
+                <tr><td>Row editor save</td><td>Original values of the edited fields</td></tr>
+                <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>Original values, for up to 1,000 rows. An <code>UPDATE</code> needs a primary key, and must not change it</td></tr>
+                <tr><td><code>INSERT</code></td><td>Removes the inserted rows. Needs a primary key; <code>ON CONFLICT DO UPDATE</code> is not covered</td></tr>
+                <tr><td><code>TRUNCATE</code>, DDL, and other statements</td><td>Not covered</td></tr>
+            </table>
+            <div class="callout warn">
+                When a change cannot be undone, pgview says so in the footer and writes the reason to the
+                restore file. Rows changed by triggers or <code>ON DELETE CASCADE</code> are not covered, and
+                there is no warning for them.
+            </div>
+
+            <h3>DML confirmation</h3>
+            <p>
+                With or without audit mode, pgview asks you to type <code>confirm</code> before the SQL editor
+                runs a <code>TRUNCATE</code>, an <code>UPDATE</code> or <code>DELETE</code> without
+                <code>WHERE</code>, or a write estimated to affect more than 50 rows. Change the number with
+                <code>-dml-confirm</code>, or in <code>~/.pgview/config.yml</code>:
+            </p>
+            <pre><code>dml_confirm_threshold: 100   <span class="cm"># 0 = never ask, -1 = always ask</span></code></pre>
+        </section>
+
         <section id="mouse">
             <h2>Mouse &amp; Touchpad</h2>
             <p>All table views (table list, data view, schema browser) support scroll gestures:</p>
@@ -768,16 +889,25 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
 
         <section id="keyboard">
             <h2>Full Keyboard Reference</h2>
+            <h3>Connection Picker</h3>
+            <table class="doc-table">
+                <tr><th>Key</th><th>Action</th></tr>
+                <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move selection</td></tr>
+                <tr><td><kbd>Enter</kbd></td><td>Connect</td></tr>
+                <tr><td><kbd>a</kbd> / <kbd>e</kbd> / <kbd>d</kbd></td><td>Add / edit / delete</td></tr>
+                <tr><td><kbd>Tab</kbd> / <kbd>Ctrl+S</kbd></td><td>Next field / save, in the add and edit form</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Cancel, go back, or quit at startup</td></tr>
+            </table>
             <h3>Table List</h3>
             <table class="doc-table">
                 <tr><th>Key</th><th>Action</th></tr>
                 <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move selection</td></tr>
                 <tr><td><kbd>Enter</kbd></td><td>View data rows</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser</td></tr>
-                <tr><td><kbd>i</kbd></td><td>Table stats (estimated rows, PK, index count)</td></tr>
                 <tr><td><kbd>/</kbd></td><td>Fuzzy search across all schemas and tables</td></tr>
                 <tr><td><kbd>r</kbd></td><td>Refresh list</td></tr>
                 <tr><td><kbd>e</kbd></td><td>Open SQL editor</td></tr>
+                <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
                 <tr><td><kbd>q</kbd></td><td>Quit</td></tr>
             </table>
             <h3>Fuzzy Search</h3>
@@ -798,9 +928,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>f</kbd></td><td>Row viewer / editor</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser</td></tr>
                 <tr><td><kbd>E</kbd></td><td>Export to CSV or JSON</td></tr>
-                <tr><td><kbd>i</kbd></td><td>Table stats</td></tr>
                 <tr><td><kbd>r</kbd></td><td>Re-run query</td></tr>
                 <tr><td><kbd>e</kbd></td><td>SQL editor</td></tr>
+                <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Back to table list</td></tr>
             </table>
             <h3>Row Viewer / Editor</h3>
@@ -821,6 +951,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td><td>Cycle forward / backward through tabs</td></tr>
                 <tr><td><kbd>Enter</kbd></td><td>View data rows</td></tr>
                 <tr><td><kbd>e</kbd></td><td>SQL editor</td></tr>
+                <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Back to table list</td></tr>
                 <tr><td><kbd>q</kbd></td><td>Quit</td></tr>
             </table>
@@ -858,7 +989,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <li>Fork → branch from <code>main</code> → PR</li>
                 <li>Tests and lint must pass — CI runs automatically on every PR</li>
             </ol>
-            <p>See <a href="https://github.com/sibasismukherjee/pgview/blob/main/CONTRIBUTING.md" target="_blank">CONTRIBUTING.md</a> for the full guide, <a href="https://github.com/sibasismukherjee/pgview/blob/main/CODE_OF_CONDUCT.md" target="_blank">CODE_OF_CONDUCT.md</a> for community standards, and <a href="https://github.com/sibasismukherjee/pgview/blob/main/SECURITY.md" target="_blank">SECURITY.md</a> for reporting vulnerabilities privately.</p>
+            <p>See <a href="https://github.com/sibasismukherjee/pgview/blob/main/CONTRIBUTING.md" target="_blank">CONTRIBUTING.md</a> for the full guide, <a href="https://github.com/sibasismukherjee/pgview/blob/main/CODE_OF_CONDUCT.md" target="_blank">CODE_OF_CONDUCT.md</a> for community standards, <a href="https://github.com/sibasismukherjee/pgview/blob/main/RELEASE.md" target="_blank">RELEASE.md</a> for the release history, and <a href="https://github.com/sibasismukherjee/pgview/blob/main/SECURITY.md" target="_blank">SECURITY.md</a> for reporting vulnerabilities privately.</p>
         </section>
 
         <section id="license">
