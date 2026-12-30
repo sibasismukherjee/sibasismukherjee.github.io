@@ -703,9 +703,10 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             The footer shows a count of unsaved changes.
             Type <code>NULL</code> (any case) to set a field to SQL NULL.</p>
             <div class="callout warn">
-                The <code>WHERE</code> clause always uses the <strong>original</strong> primary-key
-                value loaded from the database, so editing a PK column itself is safe — the correct
-                row is still targeted.
+                The <code>WHERE</code> clause always uses the <strong>original</strong> values of the whole
+                primary key, so editing a key column is safe. A save that would not change exactly one row
+                is rolled back. Tables without a primary key and SQL editor results are read-only here: use
+                the <a href="#sql-editor">SQL editor</a> to change them.
             </div>
         </section>
 
