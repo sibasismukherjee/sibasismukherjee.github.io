@@ -836,7 +836,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><code>restore_&lt;db&gt;_&lt;time&gt;_&lt;id&gt;.sql</code></td><td>The statements that undo each change</td></tr>
             </table>
             <pre><code>[09:14:02.118] SELECT   public.orders                  12ms    200   "SELECT * FROM orders LIMIT 200"
-[09:15:40.532] UPDATE   public.orders                  8ms     —     "UPDATE orders SET status = 'paid' WHERE id = 42"</code></pre>
+[09:15:40.532] UPDATE   public.orders                  8ms     1     "UPDATE orders SET status = 'paid' WHERE id = 42"</code></pre>
             <p>
                 To use another directory, set <code>audit_dir</code> in <code>~/.pgview/config.yml</code>,
                 <code>PGVIEW_AUDIT_DIR</code>, or <code>-audit-dir</code>. The last one in this list that is set wins.
@@ -847,20 +847,20 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <pre><code>tac ~/.pgview/sessions/restore_mydb_20260331_091355_a1b2c3d4.sql | grep -v '^--' | psql <span class="st">"postgres://myuser@localhost:5432/mydb"</span></code></pre>
             <div class="callout warn">
                 Name one file. A pattern such as <code>restore_*.sql</code> undoes every session in the directory.
-                If a value contains a line break, <code>tac</code> splits it: run those statements by hand.
+                On macOS, use <code>tail -r</code> instead of <code>tac</code>. pgview prints the full command when you quit.
             </div>
             <p>What can be undone:</p>
             <table class="doc-table">
                 <tr><th>Change</th><th>Restore file</th></tr>
                 <tr><td>Row editor save</td><td>Original values of the edited fields</td></tr>
-                <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>Original rows, up to 1,000. Without a <code>WHERE</code>, or above that limit, only a warning is written</td></tr>
-                <tr><td><code>INSERT</code></td><td>Removes the inserted row. For an insert of several rows, only the first one</td></tr>
-                <tr><td><code>TRUNCATE</code> and DDL</td><td>Not covered</td></tr>
+                <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>Original values, for up to 1,000 rows. An <code>UPDATE</code> needs a primary key, and must not change it</td></tr>
+                <tr><td><code>INSERT</code></td><td>Removes the inserted rows. Needs a primary key; <code>ON CONFLICT DO UPDATE</code> is not covered</td></tr>
+                <tr><td><code>TRUNCATE</code>, DDL, and other statements</td><td>Not covered</td></tr>
             </table>
             <div class="callout warn">
-                For changes in the SQL editor, first open the table you want to change and press
-                <kbd>e</kbd> from its data view. The restore file is written for the table that was opened
-                last, not for the table named in the SQL.
+                When a change cannot be undone, pgview says so in the footer and writes the reason to the
+                restore file. Rows changed by triggers or <code>ON DELETE CASCADE</code> are not covered, and
+                there is no warning for them.
             </div>
 
             <h3>DML confirmation</h3>
