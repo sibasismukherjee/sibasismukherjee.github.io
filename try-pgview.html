@@ -438,6 +438,17 @@ tags=%newsletter% <span class="cm"># substring per element</span></code></pre>
                     <pre style="margin-top:0.5em"><code>notes=%web%      <span class="cm"># matches rows where notes contains "web"</span></code></pre>
                 </div>
                 <div class="feature-step">
+                    <strong><kbd>F</kbd> — filter builder.</strong>
+                    In <code>demo.orders</code>, move to <code>status</code> with <kbd>→</kbd>, press
+                    <kbd>F</kbd>, type <code>paid</code>, and press <kbd>Enter</kbd>. The filter is listed
+                    above the rows.
+                </div>
+                <div class="feature-step">
+                    <strong><kbd>s</kbd> / <kbd>S</kbd> — sort.</strong>
+                    Move to <code>total</code> and press <kbd>s</kbd> twice for the largest orders first.
+                    On another column, <kbd>S</kbd> adds a second level. <kbd>c</kbd> clears filters and sorting.
+                </div>
+                <div class="feature-step">
                     <strong><kbd>g</kbd> / <kbd>G</kbd></strong> — Jump to the top or bottom of the result set.
                     <kbd>n</kbd> / <kbd>p</kbd> — Next / previous page (200 rows per page).
                 </div>
@@ -557,6 +568,16 @@ ORDER BY total_spent DESC NULLS LAST;</code></pre>
                     <strong><kbd>Ctrl+R</kbd> — query history.</strong>
                     Shows the last 50 queries most-recent-first. Press <kbd>Enter</kbd> to reload
                     any entry. <kbd>Esc</kbd> closes the panel.
+                </div>
+                <div class="feature-step">
+                    <strong><kbd>Ctrl+X</kbd> — query plan.</strong>
+                    Shows the plan without running the query. Press <kbd>a</kbd> to run it with
+                    <code>EXPLAIN ANALYZE</code>, and <kbd>Esc</kbd> to go back to the editor.
+                </div>
+                <div class="feature-step">
+                    <strong><kbd>Ctrl+S</kbd> / <kbd>Ctrl+P</kbd> — bookmarks.</strong>
+                    Save the query under a name, clear the editor with <kbd>Ctrl+L</kbd>, and load it
+                    again from the list.
                 </div>
                 <div class="feature-step">
                     <strong><kbd>Ctrl+L</kbd></strong> — clear the editor.
