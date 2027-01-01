@@ -560,6 +560,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 full scan on a big table does not keep running. A stopped write is rolled back. An export
                 that times out is retried once.
             </p>
+            <p>Queries run in the background. <kbd>Esc</kbd> or <kbd>Ctrl+C</kbd> cancels the running one on the server; other keys do nothing until it has finished.</p>
             <p>Change the limit in one of these places. The first one that is set wins:</p>
             <ol>
                 <li><code>-query-timeout 5m</code> on the command line, for all connections in that session</li>
@@ -582,15 +583,16 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><code>-url</code></td><td>PostgreSQL connection URL — host, host:port, or <code>postgres://…</code></td><td><em><a href="#connections">picker</a></em></td></tr>
                 <tr><td><code>-username</code></td><td>Database username</td><td><em>prompted</em></td></tr>
                 <tr><td><code>-password</code></td><td>Database password (prompted securely if omitted)</td><td><em>prompted</em></td></tr>
-                <tr><td><code>-dbname</code></td><td>Database name</td><td><code>postgres</code></td></tr>
-                <tr><td><code>-sslmode</code></td><td><code>disable</code> | <code>allow</code> | <code>prefer</code> | <code>require</code></td><td><code>prefer</code></td></tr>
+                <tr><td><code>-dbname</code></td><td>Database name</td><td>from the URL, or <code>postgres</code></td></tr>
+                <tr><td><code>-sslmode</code></td><td><code>disable</code> | <code>allow</code> | <code>prefer</code> | <code>require</code> | <code>verify-ca</code> | <code>verify-full</code></td><td>from the URL, or <code>prefer</code></td></tr>
                 <tr><td><code>-audit</code></td><td>Enable audit logging — writes a session log and a companion restore SQL file</td><td>off</td></tr>
                 <tr><td><code>-audit-dir</code></td><td>Directory for audit and restore log files (overrides <code>PGVIEW_AUDIT_DIR</code> and <code>config.yml</code>)</td><td><code>~/.pgview/sessions/</code></td></tr>
                 <tr><td><code>-dml-confirm</code></td><td>Row threshold for DML confirmation prompt (0 = disabled, -1 = always confirm)</td><td>50</td></tr>
                 <tr><td><code>-query-timeout</code></td><td>Limit per query, e.g. <code>30s</code> or <code>5m</code> (0 = no limit; overrides <code>config.yml</code> and saved connections)</td><td><code>60s</code></td></tr>
                 <tr><td><code>-version</code></td><td>Print version and exit</td><td>—</td></tr>
             </table>
-            <p>If only some of the connection flags are given, pgview prompts for the missing ones.</p>
+            <p>If only some of the connection details are in the flags and the URL, pgview prompts for the missing ones. A flag wins over the same part of the URL.</p>
+            <p>pgview does not start with an invalid or unknown setting in <code>~/.pgview/config.yml</code>. The message names the line.</p>
             <p>See <a href="#audit">Audit Logging</a> for the log format, restore workflow, and DML confirmation threshold.</p>
         </section>
 
@@ -677,17 +679,19 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <p>Press <kbd>/</kbd> in the data view to open the filter prompt. Terms are whitespace-separated and AND-ed together.</p>
             <table class="doc-table">
                 <tr><th>Input</th><th>Behaviour</th></tr>
-                <tr><td><code>col=val</code></td><td>Exact match — <code>ILIKE 'val'</code> for scalars, <code>'val' = ANY(col)</code> for arrays</td></tr>
+                <tr><td><code>col=val</code></td><td>The whole value matches, in upper or lower case. For arrays, one element matches</td></tr>
                 <tr><td><code>col=%val%</code></td><td>Substring match — element-wise for arrays and JSONB</td></tr>
-                <tr><td><code>col!=val</code></td><td>Negation</td></tr>
+                <tr><td><code>col!=val</code></td><td>Every other row, including rows where the column is NULL</td></tr>
                 <tr><td><code>col&gt;val</code> / <code>col&gt;=val</code></td><td>Numeric or date comparison</td></tr>
                 <tr><td><code>name="john doe"</code></td><td>Quote values that contain spaces</td></tr>
+                <tr><td><code>"Full Name"=val</code></td><td>Quote column names that contain spaces</td></tr>
                 <tr><td><code>freetext</code></td><td>Search across all columns with <code>ILIKE '%freetext%'</code></td></tr>
             </table>
             <div class="callout">
                 Array columns (<code>text[]</code>, <code>int[]</code>, <code>uuid[]</code>) and JSONB columns
                 are detected automatically from PostgreSQL OIDs and matched element-wise rather than casting
-                the whole value to text.
+                the whole value to text. Other JSON values are compared as text. Only <code>%</code> is a wildcard.
+                A filter that cannot be read is reported, and the rows stay as they were.
             </div>
             <pre><span class="cm"># Show only active rows with a specific tag</span>
 / status=active tags=platform
@@ -704,7 +708,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <p>Press <kbd>F</kbd> in the data view to build a filter for the current column without typing the syntax. Choose the operator with <kbd>↑</kbd> / <kbd>↓</kbd>, type a value, and press <kbd>Enter</kbd>. <kbd>Tab</kbd> moves between the value, the column, and the operator.</p>
             <table class="doc-table">
                 <tr><th>Operator</th><th>Behaviour</th></tr>
-                <tr><td><code>=</code>, <code>!=</code></td><td>Exact, case-sensitive comparison. Arrays and JSONB arrays match by element</td></tr>
+                <tr><td><code>=</code>, <code>!=</code></td><td>Exact, case-sensitive comparison. Arrays and JSONB arrays match by element. <code>!=</code> includes rows where the column is NULL</td></tr>
                 <tr><td><code>LIKE</code></td><td>Ignores case. Matches the value anywhere, unless it contains a <code>%</code></td></tr>
                 <tr><td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td>Comparison in the type of the column</td></tr>
                 <tr><td><code>IS NULL</code>, <code>IS NOT NULL</code></td><td>No value</td></tr>
@@ -714,7 +718,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
 
         <section id="sorting">
             <h2>Sorting</h2>
-            <p>Press <kbd>s</kbd> in the data view to sort by the current column: ascending, then descending, then off. <kbd>S</kbd> keeps the existing order and adds the column as a further level, up to three. Headers show the direction and level, such as <code>amount ↓2</code>. The database sorts the whole table, not only the visible page, and exports keep the order.</p>
+            <p>Press <kbd>s</kbd> in the data view to sort by the current column: ascending, then descending, then off. <kbd>S</kbd> keeps the existing order and adds the column as a further level, up to three. Headers show the direction and level, such as <code>amount ↓2</code>. The database sorts the whole table, not only the visible page, and exports keep the order. The primary key always comes last, so that no row repeats or goes missing between pages. Without a primary key, the footer warns when that can happen.</p>
         </section>
 
         <section id="export">
@@ -726,9 +730,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td>2</td><td><code>export to:</code></td><td>Pre-filled with <code>~/export_&lt;table&gt;_&lt;timestamp&gt;.&lt;ext&gt;</code>; edit path, press <kbd>Enter</kbd></td></tr>
             </table>
             <div class="callout">
-                The export re-runs the current query <strong>without</strong> <code>LIMIT</code> or
-                <code>OFFSET</code> so <em>all rows</em> are written to the file, not just the visible
-                page. Success or error is shown in the footer bar.
+                For a table, <em>all rows</em> that match are written, not just the visible page. The query
+                runs in a read-only transaction. For a SQL result, the rows on the screen are written, and
+                the statement does not run again. pgview asks before it replaces a file.
             </div>
             <p>An export that hits the <a href="#query-timeout">query timeout</a> is retried once.</p>
             <p>NULL values are written as an empty string in CSV and as <code>null</code> in JSON.</p>
@@ -760,7 +764,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             </table>
             <p>Modified fields are highlighted in teal with an <code>(edited)</code> marker.
             The footer shows a count of unsaved changes.
-            Type <code>NULL</code> (any case) to set a field to SQL NULL.</p>
+            Type <code>NULL</code> (any case) to set a field to SQL NULL. If the value already is the text <code>NULL</code>, it stays text until you change it.</p>
             <div class="callout warn">
                 The <code>WHERE</code> clause always uses the <strong>original</strong> values of the whole
                 primary key, so editing a key column is safe. A save that would not change exactly one row
@@ -802,7 +806,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>1</kbd></td><td>Columns tab — name, type, nullability, default</td></tr>
                 <tr><td><kbd>2</kbd></td><td>Indexes tab — name, unique/primary flags, method, definition</td></tr>
                 <tr><td><kbd>3</kbd></td><td>Constraints tab — name, type (PK / FK / UNIQUE / CHECK), definition</td></tr>
-                <tr><td><kbd>4</kbd></td><td>DDL tab — reconstructed <code>CREATE TABLE</code> with constraints and indexes</td></tr>
+                <tr><td><kbd>4</kbd></td><td>DDL tab — SQL that you can run: table or view, constraints, indexes, and sequences</td></tr>
                 <tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td><td>Cycle forward / backward through tabs</td></tr>
                 <tr><td><kbd>Enter</kbd></td><td>View data rows for this table (Columns, Indexes, Constraints tabs)</td></tr>
                 <tr><td><kbd>e</kbd></td><td>Open SQL editor</td></tr>
@@ -826,9 +830,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <h3>Schema-aware Tab completion</h3>
             <p>Completion is clause-sensitive. Pressing <kbd>Tab</kbd> prioritises suggestions based on context:</p>
             <ol>
-                <li>Type-matched operator when the previous token is a known column in WHERE/ON/HAVING — <code>LIKE</code>/<code>ILIKE</code> for text, <code>&gt;=</code>/<code>&lt;=</code> for timestamps, <code>IS TRUE</code>/<code>IS FALSE</code> for booleans, <code>= ANY(</code> for arrays, <code>-&gt;</code>/<code>-&gt;&gt;</code> for JSON</li>
+                <li>Type-matched operator when the previous token is a known column in WHERE/ON/HAVING — <code>LIKE</code>/<code>ILIKE</code> for text, <code>&gt;=</code>/<code>&lt;=</code> for timestamps, <code>IS TRUE</code>/<code>IS FALSE</code> for booleans, <code>@&gt;</code> for arrays, <code>-&gt;</code>/<code>-&gt;&gt;</code> for JSON</li>
                 <li>Table name in FROM/JOIN context</li>
-                <li>Column name in SELECT/WHERE/ORDER BY context</li>
+                <li>Column name in SELECT/WHERE/ORDER BY context, in double quotes if it needs them</li>
                 <li>SQL keyword or table name as fallback</li>
             </ol>
             <table class="doc-table">
@@ -887,6 +891,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><strong>DDL</strong></td><td>ADD COLUMN, DROP COLUMN, CREATE INDEX, ANALYZE, TRUNCATE</td></tr>
             </table>
             <p>Use <kbd>↑</kbd>/<kbd>↓</kbd> to navigate (category headers are skipped), <kbd>Enter</kbd> to load the template into the editor, <kbd>Esc</kbd> to return focus to the editor.</p>
+            <p>The templates use the whole primary key. INSERT leaves out columns that the database fills in.</p>
             <div class="callout">
                 When opened from the table list with no active table, generic
                 <code>schema</code>, <code>table</code>, and <code>col1</code> placeholders are used.
@@ -932,24 +937,28 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <table class="doc-table">
                 <tr><th>Change</th><th>Restore file</th></tr>
                 <tr><td>Row editor save</td><td>Original values of the edited fields</td></tr>
-                <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>Original values, for up to 1,000 rows. An <code>UPDATE</code> needs a primary key, and must not change it</td></tr>
+                <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>Original values, for up to 1,000 rows. This includes rows of other tables that change through foreign keys, such as <code>ON DELETE CASCADE</code>. An <code>UPDATE</code> needs a primary key, and must not change it</td></tr>
                 <tr><td><code>INSERT</code></td><td>Removes the inserted rows. Needs a primary key; <code>ON CONFLICT DO UPDATE</code> is not covered</td></tr>
-                <tr><td><code>TRUNCATE</code>, DDL, and other statements</td><td>Not covered</td></tr>
+                <tr><td><code>TRUNCATE</code>, DDL, writes in <code>WITH</code>, several statements at once, and others</td><td>Not covered</td></tr>
             </table>
             <div class="callout warn">
                 When a change cannot be undone, pgview says so in the footer and writes the reason to the
-                restore file. Rows changed by triggers or <code>ON DELETE CASCADE</code> are not covered, and
-                there is no warning for them.
+                restore file. It also warns when a trigger may have changed other data. Changes in a transaction
+                that you opened are added when you commit.
             </div>
 
             <h3>DML confirmation</h3>
             <p>
                 With or without audit mode, pgview asks you to type <code>confirm</code> before the SQL editor
                 runs a <code>TRUNCATE</code>, an <code>UPDATE</code> or <code>DELETE</code> without
-                <code>WHERE</code>, or a write estimated to affect more than 50 rows. Change the number with
+                <code>WHERE</code>, a write estimated to affect more than 50 rows, or one whose rows it cannot
+                estimate. If a write turns out to change more rows than the limit, pgview asks again before the
+                commit; the changed rows stay locked until you answer. Change the number with
                 <code>-dml-confirm</code>, or in <code>~/.pgview/config.yml</code>:
             </p>
             <pre><code>dml_confirm_threshold: 100   <span class="cm"># 0 = never ask, -1 = always ask</span></code></pre>
+            <h3>Transactions</h3>
+            <p>You can open a transaction with <code>BEGIN</code> in the SQL editor. The header shows <code>● TX OPEN</code> or <code>● TX FAILED</code>, and pgview asks before you quit or switch connection.</p>
         </section>
 
         <section id="mouse">
