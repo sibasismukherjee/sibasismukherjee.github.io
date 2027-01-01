@@ -333,10 +333,14 @@
             <li><a href="#fuzzy">Fuzzy Search</a></li>
             <li><a href="#data-view">Data View</a></li>
             <li><a href="#filter-dsl">Filter DSL</a></li>
+            <li><a href="#filter-builder">Filter Builder</a></li>
+            <li><a href="#sorting">Sorting</a></li>
             <li><a href="#export">Export CSV / JSON</a></li>
             <li><a href="#row-viewer">Row Viewer &amp; Editor</a></li>
             <li><a href="#schema-browser">Schema Browser</a></li>
             <li><a href="#sql-editor">SQL Editor</a></li>
+            <li><a href="#query-plans">Query Plans</a></li>
+            <li><a href="#bookmarks">Bookmarks</a></li>
             <li><a href="#templates">Templates Panel</a></li>
             <li><a href="#history">Query History</a></li>
             <li><a href="#audit">Audit Logging</a></li>
@@ -652,14 +656,19 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move row selection</td></tr>
                 <tr><td><kbd>n</kbd> / <kbd>p</kbd></td><td>Next / previous page (200 rows per page)</td></tr>
                 <tr><td><kbd>g</kbd> / <kbd>G</kbd></td><td>Jump to top / bottom of current page</td></tr>
+                <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Choose the current column, highlighted in the header. A click on a header does the same</td></tr>
                 <tr><td><kbd>/</kbd></td><td>Open filter prompt</td></tr>
+                <tr><td><kbd>F</kbd></td><td>Build a filter for the current column</td></tr>
+                <tr><td><kbd>s</kbd> / <kbd>S</kbd></td><td>Sort by the current column / add it as a further sort level</td></tr>
+                <tr><td><kbd>c</kbd></td><td>Clear all filters and the sort order</td></tr>
+                <tr><td><kbd>y</kbd></td><td>Copy the value in the current column</td></tr>
                 <tr><td><kbd>f</kbd></td><td>Open row viewer / editor</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser for this table</td></tr>
                 <tr><td><kbd>E</kbd></td><td>Export full result set to CSV or JSON (interactive format + path prompt)</td></tr>
                 <tr><td><kbd>r</kbd></td><td>Re-run current query</td></tr>
                 <tr><td><kbd>e</kbd></td><td>Open SQL editor (pre-filled with last query)</td></tr>
                 <tr><td><kbd>Ctrl+N</kbd> or <kbd>:connect</kbd></td><td>Switch connection</td></tr>
-                <tr><td><kbd>Esc</kbd></td><td>Back to table list (clears filter)</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Back to table list (clears filters and sort order)</td></tr>
             </table>
         </section>
 
@@ -688,6 +697,24 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
 
 <span class="cm"># Free-text search across all columns</span>
 / johnson</pre>
+        </section>
+
+        <section id="filter-builder">
+            <h2>Filter Builder</h2>
+            <p>Press <kbd>F</kbd> in the data view to build a filter for the current column without typing the syntax. Choose the operator with <kbd>↑</kbd> / <kbd>↓</kbd>, type a value, and press <kbd>Enter</kbd>. <kbd>Tab</kbd> moves between the value, the column, and the operator.</p>
+            <table class="doc-table">
+                <tr><th>Operator</th><th>Behaviour</th></tr>
+                <tr><td><code>=</code>, <code>!=</code></td><td>Exact, case-sensitive comparison. Arrays and JSONB arrays match by element</td></tr>
+                <tr><td><code>LIKE</code></td><td>Ignores case. Matches the value anywhere, unless it contains a <code>%</code></td></tr>
+                <tr><td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td>Comparison in the type of the column</td></tr>
+                <tr><td><code>IS NULL</code>, <code>IS NOT NULL</code></td><td>No value</td></tr>
+            </table>
+            <p>Active filters are listed above the rows and are AND-ed with each other and with the <kbd>/</kbd> filter. <kbd>c</kbd> clears all filters and the sort order.</p>
+        </section>
+
+        <section id="sorting">
+            <h2>Sorting</h2>
+            <p>Press <kbd>s</kbd> in the data view to sort by the current column: ascending, then descending, then off. <kbd>S</kbd> keeps the existing order and adds the column as a further level, up to three. Headers show the direction and level, such as <code>amount ↓2</code>. The database sorts the whole table, not only the visible page, and exports keep the order.</p>
         </section>
 
         <section id="export">
@@ -788,8 +815,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
         <section id="sql-editor">
             <h2>SQL Editor</h2>
             <p>Press <kbd>e</kbd> from any view to open a full-screen SQL editor. When opened from the data view it is pre-filled with the last executed query.</p>
-            <pre> pgview              │  &lt;Ctrl+E&gt; run  &lt;Tab&gt; complete  &lt;Ctrl+L&gt; clear  &lt;Esc&gt; cancel  │  SQL Editor
- admin@mydb · local  │  &lt;Ctrl+R&gt; history  &lt;Ctrl+T&gt; templates                              │
+            <pre> pgview              │  &lt;Ctrl+E&gt; run  &lt;Ctrl+X&gt; explain  &lt;Tab&gt; complete       │  SQL Editor
+ admin@mydb · local  │  &lt;Ctrl+R&gt; history  &lt;Ctrl+T&gt; templates  &lt;Ctrl+L&gt; clear  │
+                     │  &lt;Ctrl+S&gt; save bookmark  &lt;Ctrl+P&gt; bookmarks          │
 ──────────────────────────────────────────────────────────────────────────────────────────
   SELECT *
   FROM "public"."customers"
@@ -806,12 +834,30 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <table class="doc-table">
                 <tr><th>Key</th><th>Action</th></tr>
                 <tr><td><kbd>Ctrl+E</kbd></td><td>Execute query; results replace the data view</td></tr>
+                <tr><td><kbd>Ctrl+X</kbd></td><td>Show the query plan</td></tr>
+                <tr><td><kbd>Ctrl+S</kbd></td><td>Save the query as a bookmark</td></tr>
+                <tr><td><kbd>Ctrl+P</kbd></td><td>Open the bookmarks</td></tr>
                 <tr><td><kbd>Tab</kbd></td><td>Context-aware completion popup</td></tr>
                 <tr><td><kbd>Ctrl+T</kbd></td><td>Open templates panel</td></tr>
                 <tr><td><kbd>Ctrl+R</kbd></td><td>Open query history panel</td></tr>
                 <tr><td><kbd>Ctrl+L</kbd></td><td>Clear editor</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Cancel and return to previous view</td></tr>
             </table>
+        </section>
+
+        <section id="query-plans">
+            <h2>Query Plans</h2>
+            <p>Press <kbd>Ctrl+X</kbd> in the SQL editor to see how PostgreSQL would run the query, without running it. Index scans are green, sequential scans orange, and other steps yellow.</p>
+            <p>Press <kbd>a</kbd> in the plan to run the query with <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Steps that take at least a quarter of the total time, and at least 1 ms, are marked as slow.</p>
+            <div class="callout">
+                <code>ANALYZE</code> executes the query, so pgview refuses it for statements that change the
+                database and runs it in a read-only transaction.
+            </div>
+        </section>
+
+        <section id="bookmarks">
+            <h2>Bookmarks</h2>
+            <p><kbd>Ctrl+S</kbd> in the SQL editor saves the query under a name. <kbd>Ctrl+P</kbd> opens the list: type to search by name, press <kbd>Enter</kbd> to load the query into the editor, or <kbd>Ctrl+D</kbd> to delete it. Bookmarks are stored in <code>~/.pgview/bookmarks.json</code> and are available on every connection.</p>
         </section>
 
         <section id="templates">
@@ -956,7 +1002,12 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move row selection</td></tr>
                 <tr><td><kbd>n</kbd> / <kbd>p</kbd></td><td>Next / previous page (200 rows)</td></tr>
                 <tr><td><kbd>g</kbd> / <kbd>G</kbd></td><td>Top / bottom of page</td></tr>
+                <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Choose the current column</td></tr>
                 <tr><td><kbd>/</kbd></td><td>Filter prompt</td></tr>
+                <tr><td><kbd>F</kbd></td><td>Filter builder</td></tr>
+                <tr><td><kbd>s</kbd> / <kbd>S</kbd></td><td>Sort / add a sort level</td></tr>
+                <tr><td><kbd>c</kbd></td><td>Clear filters and sort order</td></tr>
+                <tr><td><kbd>y</kbd></td><td>Copy the value in the current column</td></tr>
                 <tr><td><kbd>f</kbd></td><td>Row viewer / editor</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser</td></tr>
                 <tr><td><kbd>E</kbd></td><td>Export to CSV or JSON</td></tr>
@@ -991,6 +1042,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <table class="doc-table">
                 <tr><th>Key</th><th>Action</th></tr>
                 <tr><td><kbd>Ctrl+E</kbd></td><td>Execute query</td></tr>
+                <tr><td><kbd>Ctrl+X</kbd></td><td>Query plan; <kbd>a</kbd> in the plan runs ANALYZE</td></tr>
+                <tr><td><kbd>Ctrl+S</kbd></td><td>Save as a bookmark</td></tr>
+                <tr><td><kbd>Ctrl+P</kbd></td><td>Bookmarks</td></tr>
                 <tr><td><kbd>Tab</kbd></td><td>Schema-aware completion</td></tr>
                 <tr><td><kbd>Ctrl+T</kbd></td><td>Templates panel</td></tr>
                 <tr><td><kbd>Ctrl+R</kbd></td><td>Query history</td></tr>
