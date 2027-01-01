@@ -358,7 +358,7 @@
         <section id="introduction">
             <h1>pgview</h1>
             <div class="badges">
-                <span class="badge badge-teal">v0.7.1</span>
+                <span class="badge badge-teal">v0.8.0</span>
                 <span class="badge badge-blue">Go 1.25+</span>
                 <span class="badge badge-gray">MIT</span>
             </div>
@@ -408,7 +408,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Query Timeout</h4>
-                    <p>Every query is stopped after 60 seconds by default, so an accidental full scan can&#x27;t run away. Works behind pgBouncer in transaction mode; configurable per connection.</p>
+                    <p>Every query is stopped after 60 seconds by default, so an accidental full scan can&#x27;t run away. Works behind pgBouncer in transaction mode; configurable per connection. Esc cancels a running query.</p>
                 </div>
                 <div class="feature-card">
                     <h4>NULL vs Empty String</h4>
@@ -448,7 +448,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Audit Logging</h4>
-                    <p>Records every DML with a companion restore SQL file so any session can be reversed. Amber/red badge in the header; DML confirmation prompt above threshold. <kbd>Ctrl+A</kbd></p>
+                    <p>Records every DML with a companion restore SQL file so a session can be reversed, including rows changed through foreign keys. Amber/red badge in the header; DML confirmation prompt above threshold. <kbd>Ctrl+A</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Fuzzy Table Search</h4>
@@ -456,11 +456,11 @@
                 </div>
                 <div class="feature-card">
                     <h4>Schema Browser</h4>
-                    <p>4-tab panel: Columns, Indexes, Constraints, and a reconstructed DDL view. Navigate with 1–4 or Tab. <kbd>d</kbd></p>
+                    <p>4-tab panel: Columns, Indexes, Constraints, and DDL that you can run. Navigate with 1–4 or Tab. <kbd>d</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Export to CSV / JSON</h4>
-                    <p>Export the full result set — no page limit — to a file. Interactive format and path prompt; NULL → empty string in CSV, null in JSON. <kbd>E</kbd></p>
+                    <p>Export the full table or the SQL result to a file, without a page limit. Interactive format and path prompt; NULL → empty string in CSV, null in JSON. <kbd>E</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Query History</h4>
@@ -1022,10 +1022,42 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 yours and the one you install. <code>pgview -version</code> shows which one you have.
             </p>
 <!-- BEGIN RELEASES -->
-            <details class="release" id="release-v0.7.1" open>
+            <details class="release" id="release-v0.8.0" open>
+                <summary>
+                    <span class="release-version">v0.8.0</span>
+                    <span class="badge badge-teal">Latest</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2027-01-02">2027-01-02</time>
+                    <span class="release-summary">Query plans, bookmarks, filter builder, sorting, 33 bug fixes</span>
+                </summary>
+                <div class="release-body">
+                    <p>Explain queries, keep the ones you need again, and filter and sort without writing SQL.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Query plans:</strong> <code>Ctrl+X</code> in the SQL editor shows the plan, and <code>a</code> measures it with <code>EXPLAIN ANALYZE</code> and marks slow steps (<a href="https://github.com/sibasismukherjee/pgview/issues/12" target="_blank">#12</a>)</li>
+                        <li><strong>Bookmarks:</strong> save a query with <code>Ctrl+S</code> and find it again with <code>Ctrl+P</code> (<a href="https://github.com/sibasismukherjee/pgview/issues/15" target="_blank">#15</a>)</li>
+                        <li><strong>Filter builder:</strong> <code>F</code> in the data view builds a filter for the current column (<a href="https://github.com/sibasismukherjee/pgview/issues/17" target="_blank">#17</a>)</li>
+                        <li><strong>Sorting:</strong> <code>s</code> sorts by the current column, <code>S</code> adds more sort levels (<a href="https://github.com/sibasismukherjee/pgview/issues/21" target="_blank">#21</a>)</li>
+                        <li><strong>Safer writes:</strong> a write is checked against the row limit again before the commit, and the restore file covers rows changed through foreign keys (<a href="https://github.com/sibasismukherjee/pgview/issues/65" target="_blank">#65</a>, <a href="https://github.com/sibasismukherjee/pgview/issues/54" target="_blank">#54</a>)</li>
+                        <li><strong>Cancel a query:</strong> <code>Esc</code> stops a running query on the server (<a href="https://github.com/sibasismukherjee/pgview/issues/64" target="_blank">#64</a>)</li>
+                        <li><strong>33 bugs fixed</strong>, found in a test of the whole program. See the [changelog](CHANGELOG.md)</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li><code>!=</code> in filters now includes rows where the column is NULL</li>
+                        <li>pgview does not start when <code>config.yml</code> has an invalid or unknown setting. The message names the line</li>
+                        <li>The <code>sslmode</code> of a URL now applies. Before, pgview always used <code>prefer</code> unless you gave <code>-sslmode</code></li>
+                        <li><code>y</code> in the data view copies the value in the current column, not always the first one. Choose the column with <code>←</code> / <code>→</code></li>
+                        <li><code>Ctrl+X</code> in the SQL editor shows the query plan and no longer cuts text</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.8.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.7.1...v0.8.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.7.1">
                 <summary>
                     <span class="release-version">v0.7.1</span>
-                    <span class="badge badge-teal">Latest</span>
                     <span class="badge badge-gray">Patch</span>
                     <time datetime="2026-12-30">2026-12-30</time>
                     <span class="release-summary">Security updates of dependencies</span>
