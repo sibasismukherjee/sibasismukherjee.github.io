@@ -419,8 +419,24 @@
                     <p>Filter rows with col=val, col=%sub%, comparisons, or free text. Array and JSONB columns match element-wise. <kbd>/</kbd></p>
                 </div>
                 <div class="feature-card">
+                    <h4>Filter Builder</h4>
+                    <p>Build a filter for the current column: pick an operator and type a value. Active filters are listed above the rows and combine with the filter DSL. <kbd>F</kbd></p>
+                </div>
+                <div class="feature-card">
+                    <h4>Multi-Column Sort</h4>
+                    <p>Sort by the current column with one key and add up to three levels. Headers show direction and order, and exports keep it. <kbd>s / S</kbd></p>
+                </div>
+                <div class="feature-card">
                     <h4>SQL Editor</h4>
                     <p>Full-screen editor with schema-aware Tab completion — type-matched operators, table names in FROM/JOIN, column names in SELECT/WHERE. <kbd>Ctrl+E</kbd></p>
+                </div>
+                <div class="feature-card">
+                    <h4>Query Plans</h4>
+                    <p>See the plan of a query without running it, or measure it with EXPLAIN ANALYZE. Scan types are coloured and slow steps marked. Never analyzes statements that change data. <kbd>Ctrl+X</kbd></p>
+                </div>
+                <div class="feature-card">
+                    <h4>Query Bookmarks</h4>
+                    <p>Save the query in the editor under a name and find it again with a fuzzy search, on any connection. <kbd>Ctrl+P</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>SQL Templates</h4>
@@ -464,7 +480,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Clipboard Copy</h4>
-                    <p>Press y on any cell to copy its raw value to the clipboard. Works in the data grid and row viewer. Auto-detects tmux and uses the tmux paste buffer when inside a tmux session. <kbd>y</kbd></p>
+                    <p>Press y to copy the raw value in the current column to the clipboard. Works in the data grid and row viewer. Auto-detects tmux and uses the tmux paste buffer when inside a tmux session. <kbd>y</kbd></p>
                 </div>
             </div>
 <!-- END FEATURE GRID -->
