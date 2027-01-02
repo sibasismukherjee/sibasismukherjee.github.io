@@ -415,6 +415,10 @@
                     <p>Every query is stopped after 60 seconds by default, so an accidental full scan can&#x27;t run away. Works behind pgBouncer in transaction mode; configurable per connection. Esc cancels a running query.</p>
                 </div>
                 <div class="feature-card">
+                    <h4>Built-in Help</h4>
+                    <p>One key lists the shortcuts of the current view and all others, also in small terminal windows. <kbd>?</kbd></p>
+                </div>
+                <div class="feature-card">
                     <h4>NULL vs Empty String</h4>
                     <p>SQL NULL renders as ∅ and empty string as &#x27;&#x27; in all views — visually distinct and never ambiguous.</p>
                 </div>
@@ -424,7 +428,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Filter Builder</h4>
-                    <p>Build a filter for the current column: pick an operator and type a value. Active filters are listed above the rows and combine with the filter DSL. <kbd>F</kbd></p>
+                    <p>Build a filter for the current column: pick an operator and type a value. Active filters are listed above the rows, combine with the filter DSL, and can be removed one by one. <kbd>F</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Multi-Column Sort</h4>
@@ -432,7 +436,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>SQL Editor</h4>
-                    <p>Full-screen editor with schema-aware Tab completion — type-matched operators, table names in FROM/JOIN, column names in SELECT/WHERE. <kbd>Ctrl+E</kbd></p>
+                    <p>Full-screen editor with schema-aware Tab completion — type-matched operators, table names in FROM/JOIN, column names in SELECT/WHERE. Keeps text you have not run, and switches between the results of several statements. <kbd>Ctrl+E</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Query Plans</h4>
@@ -448,7 +452,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Row Viewer &amp; Editor</h4>
-                    <p>Full-screen two-column view of any selected row. Edit fields in-place and commit with a single keystroke. <kbd>f</kbd></p>
+                    <p>Full-screen two-column view of any selected row. Edit fields in-place and commit with a single keystroke. Never overwrites a change that someone else made in the meantime without asking. <kbd>f</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Audit Logging</h4>
@@ -464,7 +468,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Export to CSV / JSON</h4>
-                    <p>Export the full table or the SQL result to a file, without a page limit. Interactive format and path prompt; NULL → empty string in CSV, null in JSON. <kbd>E</kbd></p>
+                    <p>Export the full table or the SQL result to a file, without a page limit. Interactive format and path prompt; NULL → empty string in CSV, null in JSON. JSON keeps numbers, booleans, and column order. <kbd>E</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Query History</h4>
