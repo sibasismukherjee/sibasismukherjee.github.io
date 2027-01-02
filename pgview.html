@@ -606,8 +606,8 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><code>-dbname</code></td><td>Database name</td><td>from the URL, or <code>postgres</code></td></tr>
                 <tr><td><code>-sslmode</code></td><td><code>disable</code> | <code>allow</code> | <code>prefer</code> | <code>require</code> | <code>verify-ca</code> | <code>verify-full</code></td><td>from the URL, or <code>prefer</code></td></tr>
                 <tr><td><code>-audit</code></td><td>Enable audit logging — writes a session log and a companion restore SQL file</td><td>off</td></tr>
-                <tr><td><code>-audit-dir</code></td><td>Directory for audit and restore log files (overrides <code>PGVIEW_AUDIT_DIR</code> and <code>config.yml</code>)</td><td><code>~/.pgview/sessions/</code></td></tr>
-                <tr><td><code>-dml-confirm</code></td><td>Row threshold for DML confirmation prompt (0 = disabled, -1 = always confirm)</td><td>50</td></tr>
+                <tr><td><code>-audit-dir</code></td><td>Directory for audit and restore log files (overrides <code>PGVIEW_AUDIT_DIR</code> and <code>config.yml</code>). With <code>-audit</code>, pgview does not start when it cannot create files there</td><td><code>~/.pgview/sessions/</code></td></tr>
+                <tr><td><code>-dml-confirm</code></td><td>Row threshold for DML confirmation prompt (0 = disabled, -1 = always confirm, also in the row viewer)</td><td>50</td></tr>
                 <tr><td><code>-query-timeout</code></td><td>Limit per query, e.g. <code>30s</code> or <code>5m</code> (0 = no limit; overrides <code>config.yml</code> and saved connections)</td><td><code>60s</code></td></tr>
                 <tr><td><code>-version</code></td><td>Print version and exit</td><td>—</td></tr>
             </table>
@@ -682,7 +682,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>/</kbd></td><td>Open filter prompt</td></tr>
                 <tr><td><kbd>F</kbd></td><td>Build a filter for the current column</td></tr>
                 <tr><td><kbd>s</kbd> / <kbd>S</kbd></td><td>Sort by the current column / add it as a further sort level</td></tr>
+                <tr><td><kbd>x</kbd></td><td>Remove the filter that was added last</td></tr>
                 <tr><td><kbd>c</kbd></td><td>Clear all filters and the sort order</td></tr>
+                <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Previous / next result of several statements</td></tr>
                 <tr><td><kbd>y</kbd></td><td>Copy the value in the current column</td></tr>
                 <tr><td><kbd>f</kbd></td><td>Open row viewer / editor</td></tr>
                 <tr><td><kbd>d</kbd></td><td>Open schema browser for this table</td></tr>
@@ -733,7 +735,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td>Comparison in the type of the column</td></tr>
                 <tr><td><code>IS NULL</code>, <code>IS NOT NULL</code></td><td>No value</td></tr>
             </table>
-            <p>Active filters are listed above the rows and are AND-ed with each other and with the <kbd>/</kbd> filter. <kbd>c</kbd> clears all filters and the sort order.</p>
+            <p>Active filters are listed above the rows and are AND-ed with each other and with the <kbd>/</kbd> filter. <kbd>x</kbd> removes the filter that you added last. <kbd>c</kbd> clears all filters and the sort order.</p>
         </section>
 
         <section id="sorting">
@@ -751,11 +753,11 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             </table>
             <div class="callout">
                 For a table, <em>all rows</em> that match are written, not just the visible page. The query
-                runs in a read-only transaction. For a SQL result, the rows on the screen are written, and
-                the statement does not run again. pgview asks before it replaces a file.
+                runs in a read-only transaction. For a SQL result, the loaded rows are written, and
+                the statement does not run again; pgview says so when the result has more rows. pgview asks before it replaces a file.
             </div>
             <p>An export that hits the <a href="#query-timeout">query timeout</a> is retried once.</p>
-            <p>NULL values are written as an empty string in CSV and as <code>null</code> in JSON.</p>
+            <p>NULL values are written as an empty string in CSV and as <code>null</code> in JSON. In JSON, numbers, booleans, and JSON values are written as such, and the keys have the order of the columns.</p>
         </section>
 
         <section id="row-viewer">
@@ -785,6 +787,8 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
             <p>Modified fields are highlighted in teal with an <code>(edited)</code> marker.
             The footer shows a count of unsaved changes.
             Type <code>NULL</code> (any case) to set a field to SQL NULL. If the value already is the text <code>NULL</code>, it stays text until you change it.</p>
+            <p>Line breaks are shown as <code>↵</code>. The full value is below the list, and it is edited in a text area. <kbd>Esc</kbd> asks before it discards unsaved changes.</p>
+            <p>If someone else has changed an edited field in the meantime, nothing is saved: pgview shows their value, and <kbd>Ctrl+S</kbd> again overwrites it.</p>
             <div class="callout warn">
                 The <code>WHERE</code> clause always uses the <strong>original</strong> values of the whole
                 primary key, so editing a key column is safe. A save that would not change exactly one row
@@ -823,7 +827,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
  CREATE INDEX idx_customers_status ON public.customers USING btree (status);</pre>
             <table class="doc-table">
                 <tr><th>Key</th><th>Action</th></tr>
-                <tr><td><kbd>1</kbd></td><td>Columns tab — name, type, nullability, default</td></tr>
+                <tr><td><kbd>1</kbd></td><td>Columns tab — name, full type such as <code>text[]</code>, nullability, default</td></tr>
                 <tr><td><kbd>2</kbd></td><td>Indexes tab — name, unique/primary flags, method, definition</td></tr>
                 <tr><td><kbd>3</kbd></td><td>Constraints tab — name, type (PK / FK / UNIQUE / CHECK), definition</td></tr>
                 <tr><td><kbd>4</kbd></td><td>DDL tab — SQL that you can run: table or view, constraints, indexes, and sequences</td></tr>
@@ -847,6 +851,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
   FROM "public"."customers"
   WHERE status = 'active'
   LIMIT 100▌</pre>
+            <h3>Results</h3>
+            <p>When several statements run at once, the last result that has rows is shown. <kbd>[</kbd> and <kbd>]</kbd> switch between the results. At most 10,000 rows are loaded per result, and the header says when there are more. Change this with <code>sql_row_limit</code> in <code>~/.pgview/config.yml</code>; <code>0</code> loads all.</p>
+            <p>Text that you have not run is there again when you open the editor the next time. <kbd>Ctrl+Z</kbd> undoes loading a template, history entry, or bookmark.</p>
             <h3>Schema-aware Tab completion</h3>
             <p>Completion is clause-sensitive. Pressing <kbd>Tab</kbd> prioritises suggestions based on context:</p>
             <ol>
@@ -865,6 +872,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>Ctrl+T</kbd></td><td>Open templates panel</td></tr>
                 <tr><td><kbd>Ctrl+R</kbd></td><td>Open query history panel</td></tr>
                 <tr><td><kbd>Ctrl+L</kbd></td><td>Clear editor</td></tr>
+                <tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo / redo</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Cancel and return to previous view</td></tr>
             </table>
         </section>
@@ -948,7 +956,9 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
 
             <h3>Undo a session</h3>
             <p>Review the restore file, then run it from the last statement to the first:</p>
-            <pre><code>tac ~/.pgview/sessions/restore_mydb_20260331_091355_a1b2c3d4.sql | grep -v '^--' | psql <span class="st">"postgres://myuser@localhost:5432/mydb"</span></code></pre>
+            <pre><code>tac ~/.pgview/sessions/restore_mydb_20260331_091355_a1b2c3d4.sql | grep -v '^--' | \
+  psql -X -h localhost -p 5432 -U myuser -d mydb -v ON_ERROR_STOP=1 --single-transaction -f -</code></pre>
+            <p>pgview prints this command for every audit session when you quit. It undoes all changes or, after an error, none.</p>
             <div class="callout warn">
                 Name one file. A pattern such as <code>restore_*.sql</code> undoes every session in the directory.
                 On macOS, use <code>tail -r</code> instead of <code>tac</code>. pgview prints the full command when you quit.
@@ -996,6 +1006,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
 
         <section id="keyboard">
             <h2>Full Keyboard Reference</h2>
+            <p>Press <kbd>?</kbd> in any view, except where you type text, to see the keys in pgview.</p>
             <h3>Connection Picker</h3>
             <table class="doc-table">
                 <tr><th>Key</th><th>Action</th></tr>
@@ -1078,6 +1089,7 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 <tr><td><kbd>Ctrl+T</kbd></td><td>Templates panel</td></tr>
                 <tr><td><kbd>Ctrl+R</kbd></td><td>Query history</td></tr>
                 <tr><td><kbd>Ctrl+L</kbd></td><td>Clear editor</td></tr>
+                <tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo / redo</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Cancel, go back</td></tr>
             </table>
         </section>
