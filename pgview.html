@@ -362,7 +362,7 @@
         <section id="introduction">
             <h1>pgview</h1>
             <div class="badges">
-                <span class="badge badge-teal">v0.8.0</span>
+                <span class="badge badge-teal">v0.9.0</span>
                 <span class="badge badge-blue">Go 1.25+</span>
                 <span class="badge badge-gray">MIT</span>
             </div>
@@ -415,6 +415,10 @@
                     <p>Every query is stopped after 60 seconds by default, so an accidental full scan can&#x27;t run away. Works behind pgBouncer in transaction mode; configurable per connection. Esc cancels a running query.</p>
                 </div>
                 <div class="feature-card">
+                    <h4>Built-in Help</h4>
+                    <p>One key lists the shortcuts of the current view and all others, also in small terminal windows. <kbd>?</kbd></p>
+                </div>
+                <div class="feature-card">
                     <h4>NULL vs Empty String</h4>
                     <p>SQL NULL renders as ∅ and empty string as &#x27;&#x27; in all views — visually distinct and never ambiguous.</p>
                 </div>
@@ -424,7 +428,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Filter Builder</h4>
-                    <p>Build a filter for the current column: pick an operator and type a value. Active filters are listed above the rows and combine with the filter DSL. <kbd>F</kbd></p>
+                    <p>Build a filter for the current column: pick an operator and type a value. Active filters are listed above the rows, combine with the filter DSL, and can be removed one by one. <kbd>F</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Multi-Column Sort</h4>
@@ -432,7 +436,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>SQL Editor</h4>
-                    <p>Full-screen editor with schema-aware Tab completion — type-matched operators, table names in FROM/JOIN, column names in SELECT/WHERE. <kbd>Ctrl+E</kbd></p>
+                    <p>Full-screen editor with schema-aware Tab completion — type-matched operators, table names in FROM/JOIN, column names in SELECT/WHERE. Keeps text you have not run, and switches between the results of several statements. <kbd>Ctrl+E</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Query Plans</h4>
@@ -448,7 +452,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Row Viewer &amp; Editor</h4>
-                    <p>Full-screen two-column view of any selected row. Edit fields in-place and commit with a single keystroke. <kbd>f</kbd></p>
+                    <p>Full-screen two-column view of any selected row. Edit fields in-place and commit with a single keystroke. Never overwrites a change that someone else made in the meantime without asking. <kbd>f</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Audit Logging</h4>
@@ -464,7 +468,7 @@
                 </div>
                 <div class="feature-card">
                     <h4>Export to CSV / JSON</h4>
-                    <p>Export the full table or the SQL result to a file, without a page limit. Interactive format and path prompt; NULL → empty string in CSV, null in JSON. <kbd>E</kbd></p>
+                    <p>Export the full table or the SQL result to a file, without a page limit. Interactive format and path prompt; NULL → empty string in CSV, null in JSON. JSON keeps numbers, booleans, and column order. <kbd>E</kbd></p>
                 </div>
                 <div class="feature-card">
                     <h4>Query History</h4>
@@ -1097,10 +1101,39 @@ pgview -url localhost -username postgres -dbname mydb -sslmode disable</code></p
                 yours and the one you install. <code>pgview -version</code> shows which one you have.
             </p>
 <!-- BEGIN RELEASES -->
-            <details class="release" id="release-v0.8.0" open>
+            <details class="release" id="release-v0.9.0" open>
+                <summary>
+                    <span class="release-version">v0.9.0</span>
+                    <span class="badge badge-teal">Latest</span>
+                    <span class="badge badge-blue">Minor</span>
+                    <time datetime="2027-01-02">2027-01-02</time>
+                    <span class="release-summary">Help screen, several results, safer edits and undo, 21 usability improvements</span>
+                </summary>
+                <div class="release-body">
+                    <p>21 improvements that make pgview easier to use and harder to lose work with.</p>
+                    <h4>Highlights</h4>
+                    <ul>
+                        <li><strong>Help:</strong> <code>?</code> lists the keys of every view (<a href="https://github.com/sibasismukherjee/pgview/issues/84" target="_blank">#84</a>)</li>
+                        <li><strong>Nothing gets lost:</strong> the SQL editor keeps text that has not run, and the row viewer asks before it discards changes or overwrites those of someone else (<a href="https://github.com/sibasismukherjee/pgview/issues/85" target="_blank">#85</a>, <a href="https://github.com/sibasismukherjee/pgview/issues/90" target="_blank">#90</a>)</li>
+                        <li><strong>Several statements:</strong> <code>[</code> and <code>]</code> switch between their results (<a href="https://github.com/sibasismukherjee/pgview/issues/86" target="_blank">#86</a>)</li>
+                        <li><strong>Safer undo:</strong> the printed undo command names the server and undoes everything or nothing (<a href="https://github.com/sibasismukherjee/pgview/issues/89" target="_blank">#89</a>)</li>
+                        <li><strong>Materialized views</strong> in the table list and the schema browser (<a href="https://github.com/sibasismukherjee/pgview/issues/88" target="_blank">#88</a>)</li>
+                    </ul>
+                    <div class="callout warn">
+                    <h4>Upgrade notes</h4>
+                    <ul>
+                        <li>JSON exports now contain numbers, booleans, and nested JSON instead of text. Check scripts that read them</li>
+                        <li>The SQL editor loads at most 10,000 rows per result. Set <code>sql_row_limit</code> in <code>~/.pgview/config.yml</code> to change this; <code>0</code> loads all</li>
+                        <li>With <code>-audit</code>, pgview does not start when it cannot create the audit files</li>
+                        <li><code>-dml-confirm -1</code> also asks when you save in the row viewer</li>
+                    </ul>
+                    </div>
+                    <p class="release-facts"><a href="https://github.com/sibasismukherjee/pgview/releases/tag/v0.9.0" target="_blank">Release</a> · <a href="https://github.com/sibasismukherjee/pgview/compare/v0.8.0...v0.9.0" target="_blank">Changes</a> · Linux and macOS, amd64 and arm64</p>
+                </div>
+            </details>
+            <details class="release" id="release-v0.8.0">
                 <summary>
                     <span class="release-version">v0.8.0</span>
-                    <span class="badge badge-teal">Latest</span>
                     <span class="badge badge-blue">Minor</span>
                     <time datetime="2027-01-02">2027-01-02</time>
                     <span class="release-summary">Query plans, bookmarks, filter builder, sorting, 33 bug fixes</span>
